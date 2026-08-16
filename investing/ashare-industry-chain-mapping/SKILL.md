@@ -12,10 +12,15 @@ description: Map A-share industry chains (semiconductor, computing power, new en
 - User asks about tech architecture transition beneficiaries ("Rubin受益标的", "iPhone新机供应链", "新车型平台利好哪些")
 - User questions a missing component in your supply chain analysis (may be a pseudo-beneficiary you correctly excluded)
 
-## Workflow
+- User asks about research report analysis: "分析这份研报" or drops DOCX research reports for investment research
+- User asks about MLCC, passive components, ceramic capacitors supply chain mapping
+- User asks about PTFE, 聚四氟乙烯, 氟化工, 电子级氢氟酸, 氦气, or 电子特气 supply chain mapping
+
+### Standard industry chain mapping workflow
 
 ### Step 1: Gather industry context
 - Use browser to read recent news/articles about the industry (财联社, 华尔街见闻)
+- **Alternatively: extract content from DOCX research reports** — the user often drops 研报 files on Desktop. Use `markitdown` to convert DOCX to markdown, then analyze. See `references/research-report-workflow.md` for the full pipeline.
 - Identify the industry chain structure (upstream/midstream/downstream)
 - Note key catalysts (policy, earnings, geopolitics)
 
@@ -23,6 +28,8 @@ description: Map A-share industry chains (semiconductor, computing power, new en
 - Search concept list via `concept(src='ts')` to find relevant concept IDs
 - Fetch stock lists via `concept_detail(id='TSxxx')` for each concept
 - Key concepts for common themes:
+  - MLCC/被动元件: TS43 (陶瓷电容), TS30 (靶材), TS274 (电阻), TS65 (铝电解电容)
+  - 战略金属: TS78 (钛), TS88 (金属锑), TS227 (稀有金属), TS85 (金属镍)
   - 存储芯片: TS572
   - 内存/DRAM: TS711
   - 数据中心: TS488
@@ -34,6 +41,10 @@ description: Map A-share industry chains (semiconductor, computing power, new en
   - 国家大基金持股: TS620
   - 华为海思: TS666
   - 集成电路: TS35
+  - 氟化工: TS49 (东财 BK0612)
+  - 氦气概念: (东财板块，无独立Tushare概念ID)
+  - 电子特气: TS749
+  - 固态电池: TS858 (东财 BK0968)
 
 ### Step 3: Cross-verify competitive positioning (CRITICAL)
 **DO NOT treat concept membership as capability validation.** Companies in the same concept can have vastly different competitive positions.
@@ -97,6 +108,9 @@ Verification steps:
 - `references/concept-map.md` -- Tushare concept ID cheat sheet and verified competitive positioning data (stock tiers, DRAM/CPO/AI chip rankings)
 - `references/semiconductor-supply-chain.md` -- **Semiconductor supply chain reference (absorbed from `semiconductor-supply-chain-research`).** Full segment breakdown: bottleneck severity rubric (🔴🔴🔴🔴🔴→🟢), localization rates per segment, A-share stock mapping by tier, HBM chain, advanced packaging leaders, investment priority tiers (S级/A级/B级/C级), and strategic entry logic. Load this when the user asks for semiconductor industry chain analysis, 卡脖子 bottlenecks, or semiconductor supply-demand contradiction research. The structured research workflow (Phases 1-3) and severity classification rubric are embedded in the reference file itself.
 - `references/pseudo-beneficiary-filter.md` -- **伪受益环节识别框架：四维检验标准（BOM占比/代际变化/技术壁垒/可验证性）、四种常见伪受益类型、MLCC 案例研究。** When analyzing supply chain beneficiaries of a tech architecture transition (new GPU platform, phone SoC, vehicle platform), always apply this filter to exclude concept-hype stocks that have no real incremental demand. Load this reference whenever the user asks "XX受益标的有哪些" or when building supply chain stock maps for new product launches.
+- `references/mlcc-passive-components.md` -- **MLCC与被动元件产业链A股映射。** MLCC 15年周期位置分析、容量乘数效应、BB Ratio/产能利用率监控指标、A股标的分级（博迁新材/风华高科/三环集团/国瓷材料等）、伪受益警示。Load when user asks about MLCC, passive components, ceramic capacitors, or when analyzing MLCC-related research reports.
+- `references/strategic-metals.md` -- **新质生产力战略金属A股映射（锡/锑/铀/铼/钛/铍/钽）。** 七种战略金属的AI/半导体关联度排序、供给瓶颈分析、A股标的映射、投资优先级（S/A/B/C级）。Load when user asks about 战略金属, 稀有金属, or 新质生产力金属元素, or when analyzing metal-related research reports.
+- `references/ptfe-fluorine-chemicals.md` -- **PTFE电子级材料+电子级氢氟酸+氦气A股映射。** PTFE在服务器高频背板/PCB的应用（Rubin Ultra平台）、电子级氢氟酸半导体清洗需求、氦气全球供给结构。A股标的分级（生益科技/巨化股份/昊华科技/多氟多/华特气体等）。Load when user asks about PTFE材料, 氟化工, 电子级氢氟酸, 氦气涨价, or when analyzing chemical new materials research reports.
 
 ## Absorbed Skills
 

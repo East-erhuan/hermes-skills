@@ -88,6 +88,13 @@ Include a sensitivity analysis identifying which variable swings the outcome mos
 - "可行" means conditions are met; "有条件可行" means conditions must be verified first
 - Never oversell — call out uncertainties explicitly
 
+**When recommending the lower-cost option over a more feature-rich alternative (排除法论证):**
+- Structure the argument as "方案A投入大、风险高 → 方案B是务实之选" rather than "方案B功能最强"
+- The core argument chain: existing user base → zero switching cost → lower dev cost → shorter timeline → faster payback → compliance path simpler → conclusion
+- Address the "users want A but we chose B" contradiction head-on: users really want the outcome (unified entry, fast quoting, simple operation), not the specific platform
+- Use a numbered comparison table with concrete savings (60% cost, 55% time, 5x ROI speed) rather than qualitative claims
+- End with a phased commitment: "B first, reassess A later" — this de-escalates resistance without closing the door permanently
+
 ## Pitfalls
 
 1. **Missing the internal data**: Users often have existing research (.docx surveys, .xlsx data) that they forget to mention. Always search the filesystem before asking.
@@ -129,4 +136,21 @@ When the task involves insurance product clause development (条款开发), load
 
 ## Related Patterns
 
+For **turning an approved 可研报告 into a 开发方案 (development plan) for leadership reporting**, load `references/dev-plan-from-feasibility.md`. Key rules: the dev plan answers "怎么做/多久/谁来做/怎么验收" (not "要不要做"); use the 9-section structure 目标→技术方案→功能模块→实施计划→组织→质量验收→预算→风险→请示事项; reuse the 可研's verified numbers verbatim (no new cost figures).
+
+### Budget Estimation for Non-Technical Users
+
+When the user is a business/insurance manager without IT dev experience, **do not just echo their cost numbers — build an independent bottom-up estimate and present the reasoning.** This user explicitly trusts a well-founded calculation over their own guess ("我更愿意相信你"). Core method:
+
+1. **Two calibers, always separated**: 现金支出 (cash, each line item has a unit price) vs 资源投入 (resource, includes own-team labor opportunity cost). Leadership approves cash; resource range is reference context.
+2. **Labor cost formula**: 人数 × 工期 × 全成本月薪. 全成本月薪 ≈ 到手工资 × 1.3–1.5 (social insurance + housing fund). Show the 精简3人 vs 标准5人 math so the range is explainable.
+3. **Cash items must have unit prices**: 认证费、扩容费、存档费 per-seat fees — leadership will ask "这钱怎么算的".
+4. **Sensitivity floors the argument**: even if benefits fall to 1/3 of forecast, low cash cost keeps ROI positive (e.g. 900万/10万 = 90x) — this survives the "效益不及预期" attack.
+5. **Reporting strategy**: lead with the cash number (e.g. 10万/年, fully priceable); the resource range (e.g. 50–80万) is presented as reference whose elasticity comes from team sizing, not budget risk.
+6. Deliver a separate 测算备忘 (calc memo) with per-line algorithms + anticipated leadership Q&A (领导追问应对).
+
+For **auditing an existing feasibility report** — especially one whose recommended solution changed mid-draft (e.g. APP → 企业微信), which leaves contradictory schedule/payback/budget numbers and stale platform wording — load `references/report-logic-audit.md`. It contains the 6-class contradiction checklist (工期/回收期/预算残留/合规口径/平台名词/重复段落), the two-tier cost principle (现金预算 vs 资源总投入, with the user-confirmed 企微 10万/年 cash budget case), and the review deliverable format (P0/P1/P2 分级问题清单 → 用户确认口径 → 文字稿确认后再重写).
+
 For backward-looking diagnostic reports (risk rating issues, personnel analysis, compliance gap assessments), see `references/operational-analysis-report.md` — a complementary pattern focused on "diagnose → remediate" rather than feasibility's "assess → decide."
+
+For 调研报告 → 改进举措方案 (survey/diagnostic → improvement-measures proposal, e.g. sales back-office workload reduction), see `references/improvement-measures-plan.md` — the 明职责/强工具/优流程/配权限 four-dimension framework, MVP boundary discipline, quantified 触发线, and the "no scattered measures" rule.

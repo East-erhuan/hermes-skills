@@ -36,6 +36,20 @@
 | 机器视觉 | TS438 | Machine vision |
 | 传感器 | TS751 | Sensors |
 
+### AIPC / AI PC (2026.6 catalyst: NVIDIA GTC Taipei + N1X RTX Spark chip)
+Supply chain layers:
+- **上游芯片**: NVIDIA (N1X RTX Spark), Intel, AMD, 海光信息(688041)
+- **OS/软件**: 微软(ARM Windows), 金山办公(688111), 达梦数据
+- **ODM/代工**: 华勤技术(603296), 龙旗科技, 工业富联(601138), 软通动力
+- **PCB**: 胜宏科技, 东山精密
+- **结构件**: 春秋电子(603890), 英力股份, 胜利精密
+- **品牌**: 联想集团(港股), 戴尔(美股)
+- **弹性排序**: 龙旗科技(小市值高弹性) > 华勤技术(全球ODM龙头,平衡) > 工业富联(大市值确定性)
+
+Key catalyst: NVIDIA CEO Jensen Huang announced RTX Spark at GTC Taipei 2026. NVIDIA + Microsoft + ARM alliance posted identical "A new era of PC". Omdia forecast: AIPC 189M units by 2028 (79.7% penetration).
+
+True beneficiary filter: ODM/代工(真受益) > PCB(真受益) > 结构件(间接受益) >> 品牌(不在A股) >> 软件概念(间接) >> 视觉中国等(伪受益)
+
 ---
 
 ## Verified Competitive Positioning

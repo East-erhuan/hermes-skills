@@ -155,6 +155,30 @@ CLOSE (1-2 min for morning meeting, 2-3 min for full training): Emotional rally
 - Objection handlers: client's exact words first, then your response
 - End with one sticky phrase people will repeat ("敢开口" / "医保报完我再报")
 
+### 3b. 政策/激励方案发布类讲话稿（非产品，鼓士气型）
+
+When the morning-meeting speech announces a POLICY or INCENTIVE PLAN (激励方案、考核办法、专项政策) — NOT a product — the speaker typically says "不要太具体，仅让全辖知道这个事，鼓舞士气为主". This is a distinct variant:
+
+**Length**: 5分钟 ≈ 1100-1300字（中文语速 220-260字/分钟）。比产品宣导更短，因为演讲者刻意不念条款。
+
+**Structure** (announcement variant, differs from product narrative):
+```
+开场：宣布大事 → "我要向大家宣布一件大事：XX方案正式发布了"
+意义：为什么是大事（背景 + 两个方向，抽象概括，不列数字不念条款）
+态度一：公司真心实意奖励奋斗者（导向：增量优先、多劳多得、质效并重）
+态度二：公司支持大家把业务做大（鼓励增员/新人/渠道/创新，按方案奖项方向对应）
+态度三：公平公正、说到做到（数据说话、红线警示、兑现时间承诺）
+号召：吹响冲锋号 → 传达好学习好运用好 → 结尾祝福
+```
+
+**Key rules**:
+- 只点方向词（如"效能提升+渠道突破"），具体金额、比例、门槛留给机构学习文件
+- 语气是"领导表态"不是"讲师授课"：用"公司看在眼里、记在心上""绝不让老实人吃亏"这类有温度的表态句
+- 承诺兑现时间是关键鼓气点："明年一季度集中兑现、隆重表彰会"
+- 结尾必须有可重复的口号句（如"吹响冲锋号·决胜优化突破年"）
+
+**PPT 配套（两页版）**：第1页封面（标题+发布信息），第2页三卡片（方向/导向/承诺）+底部标语。深蓝+金配色适合国企庄重+激励感。完整配方和 QA fallback 见 `references/announcement-speech-recipe.md`。
+
 ### 4. PPT Outline (PPT大纲)
 
 Derived from the speech script after user approves it. Structure:
