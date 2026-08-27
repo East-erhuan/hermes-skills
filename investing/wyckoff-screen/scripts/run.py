@@ -289,6 +289,7 @@ def classify(df, end_date="20260820"):
                 "下跌反弹":9, "下跌末期":10, "下跌初期":11, "下跌中继":12}
     agg["pri"] = agg["stage_zh"].map(lambda x: priority.get(x, 99))
     agg = agg.sort_values(["pri", "gain_from_atl"], ascending=[True, False]).reset_index(drop=True)
+    os.makedirs(CACHE, exist_ok=True)  # 走 SQLite 读取路径时下载函数的 makedirs 不会执行, 此处补建
     agg.to_json(f"{CACHE}/result.json", orient="records", force_ascii=False)
     print(f"分类完成 {len(agg)}只, 耗时{time.time()-t0:.0f}s", flush=True)
     print("\n阶段分布:\n" + agg["stage_zh"].value_counts().to_string(), flush=True)

@@ -345,6 +345,13 @@ See `references/fundamental-factor-csi300.md` for the full Vanguard v1-v3 evolut
 
 Before declaring a strategy "works":
 
+- [ ] **回测前必须验证 DB 月度覆盖完整性（数据缺口静默污染一切）** — local_kline.db 曾因 `local_db.py rebuild` 按年拉取触发 Tushare `pro.daily` 单批 6000 行上限（50只×1年=12500行超限），静默只返回最近~120交易日 → **每年 1-6 月数据缺失且无任何报错**（2025-01 仅 613 行 vs 正常 10 万+），505万→846万行才补齐。后果：QA191 WF 的 2024H1/2025H1 验证段空白、回测结论（4.88 vs 修复后 3.58）失真。**修复**：①回测前必跑 `SELECT substr(trade_date,1,4), substr(trade_date,5,2), COUNT(*) FROM daily GROUP BY 1,2`，缺月(<5万行)立即报警；②Tushare 批量拉取按**月**分批（50只×21日≈1050行<6000）；③`local_db.py rebuild` 已按月分批，新增 `local_db_fix_h1.py` 可补拉缺失月份。详见 `references/local-kline-db.md`。
+- [ ] **A股日线必须前复权（qfq）——不复权价是系统性污染源** — Tushare `pro.daily()` 和本地 `local_kline.db` 的 `daily` 表都是**不复权价**。除权日价格跳空会被 `pct_change()` 误算成真实涨跌，污染动量因子、fwd_ret 标签、PE/PB 估值和回测收益（10送10除权日假 -50%）。修复：数据层统一前复权 `qfq = 原价 × 当日adj_factor / 最新adj_factor`，公共函数 `quant/qfq_loader.py::load_qfq()`，`data/store.py::get_daily(qfq=True)` 默认开启。验证锚点：茅台 2025-12-19 除权日跳变应从 -1.5% 修正为 +0.2%。**前复权后必须重训模型**（旧模型+新数据口径不一致）。详见 `references/qfq-forward-adjustment.md`。
+
+- [ ] **SQLite 大表 `WHERE ts_code IN (N个)` 慢查询 → 读全表 + pandas 过滤** — 对 900 万行的 `adj_factor` 表做 `WHERE ts_code IN (2000个占位符)` 触发 2000 次索引查找，实测 14 分钟（qfq_loader.py 首版加载 2000 只股票，像卡死）。改「按日期范围读全表 → pandas `df.isin(codes)` 过滤」后 58 秒，快 14 倍。`daily` 表（500万行）同理。判断是否卡死：`ps -p <pid> -o pcpu` 约 10% 说明在慢 I/O 干活而非死锁。详见 `references/qfq-forward-adjustment.md` 的性能陷阱节。
+
+- [ ] **训练脚本日期/期间硬编码 → 数据静默滞后** — 训练脚本里的 `TRAIN_END`、`daily_basic(trade_date=...)`、财报 `periods` 列表常被硬编码，导致训练截止日、估值快照、财务因子静默滞后，且无任何报错。实测：QA191 `periods` 写死到 2025Q1，2025Q2 之后的财务因子（roe/roa 等）全是旧值 ffill，模型财务维度失真；`TRAIN_END` 写死 2026-03-31 落后 5 个月。修复：`TRAIN_END` 动态取 `SELECT MAX(trade_date) FROM daily`；估值快照复用 TRAIN_END；`periods` 定期补到最新财报期（A股中报 8 月底、年报 4 月底前披露完毕；部分披露的按 `ann_date` 对齐不会引入未来函数）。重训脚本里所有日期参数一律动态化或定期更新。
+
 - [ ] Using `next_ret` not `ret` for portfolio returns
 - [ ] Signal direction verified (higher score = better future return)
 - [ ] **更多信号 ≠ 更好** — 三信号融合实测 Sharpe 0.15，远差于单信号的 Sharpe 2.73。每加一个信号就引入一个噪声源。拥挤度过滤器对宽基ETF动量策略同样反效果——在AI驱动的趋势市场中，"拥挤"=趋势强度确认。
@@ -366,6 +373,10 @@ Before declaring a strategy "works":
 - [ ] Rolling-window test (not just one full-sample backtest) — **See `references/walkforward-validation.md`: QA191 single-split Sharpe 9.12 was inflated to Walk-Forward 4.88 (-4.2 points). Single-split overfit to Post-924 bull market. Walk-forward is mandatory before production deployment.**
 - [ ] Yearly performance analyzed (not just cumulative return)
 - [ ] **Transaction costs modeled** — Also run a cost sensitivity sweep (see `references/etf-cost-sensitivity.md`). ETF vs stock cost structures are fundamentally different (ETF: no stamp duty, no transfer tax — single-side cost ~万1.5~5.5 vs stock: 卖万7.6+买万2.6, round-trip ~千1.02 at 2023.8.28 rates). The real cost risk for small accounts is the 5元 minimum commission, not the percentage rate. If total portfolio < 25万, the minimum commission dominates.
+- [ ] **模块级 global 声明非法（Python）** — 在 `if __name__ == '__main__':` 块里修改模块级变量（如把 `DB_PATH` 切换到 /tmp 副本）时，**不能**写 `global DB_PATH`：模块顶层赋值本身就是全局作用域，写 `global` 会报 `SyntaxError: name 'X' is assigned to before global declaration`（第一次写还会报 "used prior to global declaration"）。直接 `DB_PATH = TMP_DB` 即可，函数内读取的仍是更新后的值。已验证（2026-08 池子对比脚本连续两次因此报错）。
+- [ ] **池子对比回测必须先验证数据源覆盖率** — 缓存因子面板（如 `cache/qa191_latest.parquet`）可能只覆盖部分股票和部分时间窗。实测：该 parquet 仅含 2025-01 起数据且缺 124 只 CSI500 成分股（500 只中只有 376 只在缓存里）。做"同引擎换池子"对比时，直接用 `local_kline.db`（全历史全股票）从零算因子，不要依赖可能过期的缓存。验证方法：`len(set(池子) & set(缓存股票))` 求交集数量。
+- [ ] **回测结果合理性验证（防 lookahead/异常极值）** — 任何得出极端收益的回测，下结论前先跑三项检查：①单日收益 `rets.abs().max()` 必须 <10%（>10% 说明上游信号有 lookahead 或单位错误）；②逐月收益 `nav.resample('ME').last().pct_change()` 检查是否有单月 >100% 的不可信值；③抽查调仓日的买卖成本量级。全A2000 半年 +323% 的回测通过了这三项检查才敢下结论（单日最大 9.8%）。
+- [ ] **池子对比用同一引擎只换 POOL_FILE** — 回答"池子 A vs 池子 B 谁更好"时，必须保持模型、因子集、参数（FREQ/TopN/成本/EMA/bonus）完全一致，只替换股票池文件。实测 QA191：同引擎下 CSI500 半年 +17.9%（夏普1.09）vs 全A2000 +322.9%（夏普6.76），差异来自池子宽度（全A2000 含创业板/科创板，成长风格市弹性更大）。复现脚本 `quant/模拟盘/qa191/qa191_pool_compare_halfyear.py`，结果见 `references/pool-comparison-csi500-vs-all2000.md`。
 - [ ] **Pandas int列伪装bool → KeyError** — `df['signal'] = (cond1 & cond2).astype(int)` 产生 int64 列。`df[df['signal']]` 被 pandas 解释为整数行索引而非布尔掩码，报 `KeyError: "None of [Index([0, 0, ...]] are in the [columns]"`。修复：`.astype(bool)` 强制为布尔。所有用于行筛选的信号列必须保持 bool 类型。
 - [ ] **数据字段单位验证（每次接入新数据源必做）** — `amount`(daily表)单位是**千元**（茅台日成交50亿→~5,000,000）。`total_mv`(fund_cache)单位是**万元**。`debt_to_assets`是**百分比**（46=46%非0.46）。写过滤器前必须用已知标的（如600519.SH）反推验证单位。一个单位错误可能导致过滤掉99%的数据而没有任何报错。
 - [ ] **重复常量定义静默覆盖** — 同一文件两个 `MAX_DEBT_RATIO = 70.0` 和 `MAX_DEBT_RATIO = 0.60`，后者静默覆盖前者，过滤全错但无任何警告。改常量后用 `grep -n` 检查唯一性。
@@ -417,6 +428,7 @@ Before declaring a strategy "works":
 
 **DL 模型**: 见 `references/dl-models-and-portfolio.md` — `CSI500_FILE = '/path/to/all2000_stocks.txt'` 这类命名会在几周后误导自己（明明用全A2000池，变量名却说CSI500）。实测：用户两天后坚持"我用的是CSI500不是全A"，因为变量名就是那样写的。修复：变量名必须反映实际内容（`POOL_FILE` 或 `ALL2000_FILE`），并加注释说明。 — `CSI500_FILE = '/path/to/all2000_stocks.txt'` 这类命名会在几周后误导自己（明明用全A2000池，变量名却说CSI500）。实测：用户两天后坚持"我用的是CSI500不是全A"，因为变量名就是那样写的。修复：变量名必须反映实际内容（`POOL_FILE` 或 `ALL2000_FILE`），并加注释说明。
 - [ ] **WF 引擎: sorted(dates) 返回 Python list 非 DatetimeIndex** — `dates = sorted(df['trade_date'].unique())` 返回 list，`dates[dates <= end]` 会报 TypeError。修复：`pd.DatetimeIndex(dates)` 再做布尔索引。
+- [ ] **回测也要 open 执行，不能 close→close** — 回测用"信号日收盘价成交"(close→close) 假设收盘即能成交，实盘做不到，会系统性高估收益。实测量化：QA191(2日频) close→close WF 夏普 3.58 → open执行 1.59，**虚高 2.0 点**；CSI500W(周度) 1.53 → 1.61 几乎不变。规律：**调仓越频繁 look-ahead 虚高越严重（牛市窗口最甚，追涨票次日高开），周度低频天然免疫**。正确做法：pending 两阶段——信号日 close 算信号 → 次日 open 执行（买入/卖出都用 open 价），且加"信号日必须严格早于执行日"的边界保护（防止补跑时同日 open 执行 = 时光倒流）。回测与模拟盘统一用此口径。
 - [ ] **模拟盘执行: 信号日≠执行日（pending_orders 两阶段模式）** — open→open 仍可能含同日偏差：信号用 D 日 close + 同脚本中执行 D 日 open = 时光倒流。正确做法：脚本通过 `pending_orders.json` 桥接两天，Phase 1 执行昨日信号于今日 open → Phase 2 计算今日信号存 pending。执行后删除 pending 防重放。详见 `references/paper-trade-execution-model.md`。
 - [ ] **因子代码使用生产级官方实现** — 手写因子公式存在计算错误风险。WorldQuant 101 应从 GitHub 克隆 laox1ao/Alpha101-WorldQuant（626行完整实现），Qlib Alpha158 应从 microsoft/qlib 提取并翻译表达式。国泰君安 191 无公开标准实现，自研版本需覆盖主要技术指标类别。零依赖手写方案仅作为网络不可用时的 fallback。
 - [ ] **股票池历史断层: 当前流动性池含 2024+ 新股** — all2000 是"当前"成交量 Top2000，回测时 2023-2024 窗口无数据（这些股票当时未上市）。修复：过滤 `first_trade_date <= '2023-03-01'` 只保留老股。
@@ -562,6 +574,8 @@ See `references/backtest-data-sources.md` for detailed API specifications.
 **鲁棒性检验（MC参数敏感度）**: `references/robustness-mc-testing.md` — 预计算+参数扫描分离模式，避免重复回测。Vanguard v3 实测：MA周期极敏感（150→250 夏普 -0.09→0.32），MA200→250 已落地。适用于任何非ML策略的生产前验证。
 
 **均值回归策略研究**: `references/mean-reversion-study.md` — 4种策略×3池子完整实验。结论：A股均值回归极弱（最佳夏普0.37），仅短周期MA偏离（20日/8%阈值）部分有效，RSI/布林/行业反转全灭。可作为动量策略的反向对冲层，不可独立使用。 — PIN→修正PIN→VPIN知识链 + A股换手率与信息风险实证 + 对QA191选股/FG增强的应用建议。
+
+**代码备份与同步**: `references/code-backup-and-sync.md` — 量化代码三处备份（quant-backup 原始 .py + Obsidian 代码备份 .md frontmatter + GitHub skills）+ 优化日志同步路径（sync_quant_log.sh）。用户每次重大改动后要求"备份+同步"，用"记得"提示。含 .md 备份格式、敏感信息扫描（硬编码 token 绝不能进公开仓库）、__pycache__ 清理。
 
 ## Related Skills
 

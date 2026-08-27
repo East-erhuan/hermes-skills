@@ -15,6 +15,23 @@ daily_runner.py (cron 入口)
 
 ## 已知问题 & 修复
 
+### 0. ⚠️ /tmp 副本滞后 → 信号静默滞后一天（2026-08-25 发现并修复）
+
+**症状**：18:20 `QA191每日信号` cron 生成信号的 `trade_date` 比主库少一天，且 `check_data()` 不报警（`days_behind=1` 在正常分支）。
+
+**根因（cron 时序）**：
+- 18:10 本地日线数据库每日更新 → 只更新主库 `/mnt/e/HERMES DOC/quant/local_kline.db`
+- 18:20 QA191每日信号（daily_runner.py）→ `Store()` 优先读 `/tmp/local_kline.db`，该副本还停留在**昨天 18:22 模拟盘 cp 的旧数据**
+- 18:22 QA191每日模拟盘 → 才 `cp` 主库到 /tmp（所以模拟盘本身没错，错的只有信号任务）
+
+**修复**（已应用到 daily_runner.py `run()` 开头）：比较主库与 /tmp 副本的 `MAX(trade_date)`，主库更新则 `shutil.copy2` 同步副本。仅当日期不等时复制，幂等；失败时回退旧副本并告警。
+
+**诊断命令**：
+```bash
+ls -la /tmp/local_kline.db  # 看 mtime 是否今天
+python3 -c "import sqlite3; c=sqlite3.connect('/tmp/local_kline.db'); print(c.execute('SELECT MAX(trade_date) FROM daily').fetchone()[0])"
+```
+
 ### 1. 周末数据滞后误报 `DATA_STALE`
 
 **症状**：周一 cron 运行时，`check_data()` 报告 "数据滞后 3 天" 并中止。
